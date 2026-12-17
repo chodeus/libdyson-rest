@@ -174,19 +174,38 @@ class CleaningStrategy(str, Enum):
 
 @dataclass
 class CleanTimelineEvent:
-    """One event in a cleaning run's timeline."""
+    """One event in a cleaning run's timeline.
+
+    Additional event values are preserved as returned by the API because
+    their payload types vary between devices.
+    """
 
     time: str | None
     event_name: str | None
-    fault_location: str | None
+    fault_location: CleanMapPosition | str | None
+    zone: Any = None
+    target_zone: Any = None
+    persistent_map_id: Any = None
+    reason: Any = None
+    fault_code: Any = None
+    fault_type: Any = None
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> CleanTimelineEvent:
         """Create a CleanTimelineEvent from a raw dict."""
+        fault_location = data.get("faultLocation")
+        if isinstance(fault_location, dict):
+            fault_location = CleanMapPosition.from_dict(fault_location)
         return cls(
             time=data.get("time"),
             event_name=data.get("eventName"),
-            fault_location=data.get("faultLocation"),
+            fault_location=fault_location,
+            zone=data.get("zone"),
+            target_zone=data.get("targetZone"),
+            persistent_map_id=data.get("persistentMapId"),
+            reason=data.get("reason"),
+            fault_code=data.get("faultCode"),
+            fault_type=data.get("faultType"),
         )
 
 

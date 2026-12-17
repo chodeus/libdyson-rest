@@ -103,7 +103,13 @@ class CleanTimelineEventDict(TypedDict):
 
     time: NotRequired[str]
     eventName: NotRequired[str]
-    faultLocation: NotRequired[str | None]
+    zone: NotRequired[Any]
+    targetZone: NotRequired[Any]
+    persistentMapId: NotRequired[Any]
+    reason: NotRequired[Any]
+    faultCode: NotRequired[Any]
+    faultType: NotRequired[Any]
+    faultLocation: NotRequired[dict[str, Any] | str | None]
 
 
 class DustDataEntryDict(TypedDict):

@@ -2474,14 +2474,18 @@ class AsyncDysonClient:
     # Product support endpoints
     # ------------------------------------------------------------------
 
-    async def get_product_faults(self, serial_number: str) -> dict[str, Any]:
+    async def get_product_faults(
+        self, serial_number: str, *, market: str | None = None
+    ) -> dict[str, Any]:
         """Get known product faults and remedies for a device.
 
         Args:
             serial_number: Device serial number.
+            market: Two-letter market code. Defaults to the client's country.
 
         Returns:
-            Raw dict with product fault information.
+            Dict with product fault information. List responses are returned
+            under the ``faults`` key; dict responses are returned unchanged.
 
         Raises:
             DysonAuthError: If not authenticated.
@@ -2495,10 +2499,11 @@ class AsyncDysonClient:
             get_api_hostname(self.country),
             f"/v1/support/product-faults/{serial_number}",
         )
+        params = {"market": self.country if market is None else market}
 
         try:
             client = await self._get_client()
-            response = await client.get(url)
+            response = await client.get(url, params=params)
             response.raise_for_status()
         except httpx.HTTPStatusError as e:
             if e.response.status_code == 401:
@@ -2509,8 +2514,12 @@ class AsyncDysonClient:
 
         try:
             data = response.json()
+            if isinstance(data, list):
+                return {"faults": data}
             if not isinstance(data, dict):
-                raise DysonAPIError("Expected object in product faults response")
+                raise DysonAPIError(
+                    "Expected object or list in product faults response"
+                )
             return data
         except (ValueError, TypeError, KeyError) as e:
             raise DysonAPIError(f"Invalid product faults response: {e}") from e

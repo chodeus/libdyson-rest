@@ -148,18 +148,38 @@ class TestCleanTimelineEvent:
             {
                 "time": "2024-01-01T10:00:00Z",
                 "eventName": "START",
-                "faultLocation": None,
+                "zone": "zone-1",
+                "targetZone": "zone-2",
+                "persistentMapId": "map-1",
+                "reason": "FAULT_USER_RECOVERABLE",
+                "faultCode": "23.3.-1",
+                "faultType": "LIFT",
+                "faultLocation": {"x": 1.25, "y": -0.5},
             }  # noqa: E501
         )
         assert event.time == "2024-01-01T10:00:00Z"
         assert event.event_name == "START"
-        assert event.fault_location is None
+        assert event.zone == "zone-1"
+        assert event.target_zone == "zone-2"
+        assert event.persistent_map_id == "map-1"
+        assert event.reason == "FAULT_USER_RECOVERABLE"
+        assert event.fault_code == "23.3.-1"
+        assert event.fault_type == "LIFT"
+        assert isinstance(event.fault_location, CleanMapPosition)
+        assert event.fault_location.x == pytest.approx(1.25)
+        assert event.fault_location.y == pytest.approx(-0.5)
 
     def test_from_dict_partial(self) -> None:
         event = CleanTimelineEvent.from_dict({})
         assert event.time is None
         assert event.event_name is None
         assert event.fault_location is None
+        assert event.zone is None
+        assert event.target_zone is None
+        assert event.persistent_map_id is None
+        assert event.reason is None
+        assert event.fault_code is None
+        assert event.fault_type is None
 
     def test_from_dict_with_fault(self) -> None:
         event = CleanTimelineEvent.from_dict({"faultLocation": "left_brush"})

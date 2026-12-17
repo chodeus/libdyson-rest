@@ -570,11 +570,15 @@ Returns the list of supported voice-command language codes for a device.
 
 ### Product Support Methods
 
-#### `get_product_faults(serial_number: str)`
+#### `get_product_faults(serial_number: str, *, market: str | None = None)`
 ```python
-def get_product_faults(self, serial_number: str) -> dict[str, Any]
+def get_product_faults(
+    self, serial_number: str, *, market: str | None = None
+) -> dict[str, Any]
 ```
 Returns known product fault codes and their recommended remedies for a device. Useful for building in-app troubleshooting flows.
+
+`market` is a two-letter market code and defaults to the client's configured country. If the endpoint returns a list, it is normalized to `{"faults": [...]}`; object responses are returned unchanged.
 
 #### `get_product_guide(serial_number: str)`
 ```python
@@ -1044,6 +1048,12 @@ class CleanRecord:
     @property
     def is_zone_clean(self) -> bool: ...
 ```
+
+#### `CleanTimelineEvent`
+A v1 clean-history event. In addition to `time` and `event_name`, the model
+preserves `zone`, `target_zone`, `persistent_map_id`, `reason`, `fault_code`,
+and `fault_type`. `fault_location` supports the legacy string form and the
+Vis Nav `{x, y}` coordinate object.
 
 #### `CleaningStrategy` (Enum)
 Per-zone cleaning intensity used with `set_zone_behaviour()`:
