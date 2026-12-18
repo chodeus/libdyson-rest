@@ -415,11 +415,6 @@ CLEAN_RECORD_FULL: dict = {
         "cleanMapPosition": {"x": 100.0, "y": 200.0},
     },
     "dustMap": {"width": 50, "height": 40, "resolution": 20, "dustData": []},
-    "zoneStatus": [
-        {"cleanStatus": "CLEAN_NOT_REQUESTED", "zoneId": "1"},
-        {"cleanStatus": "CLEAN_COMPLETE", "zoneId": "4"},
-        {"cleanStatus": "CANT_CLEAN", "zoneId": "6"},
-    ],
 }
 
 
@@ -433,6 +428,20 @@ class TestCleanZoneStatus:
         status = CleanZoneStatus.from_dict({})
         assert status.zone_id == ""
         assert status.clean_status is None
+
+    @pytest.mark.parametrize(
+        ("clean_status", "requested"),
+        [
+            ("CLEAN_COMPLETE", True),
+            ("CANT_CLEAN", True),
+            ("CLEAN_IN_PROGRESS", True),
+            ("CLEAN_NOT_REQUESTED", False),
+            (None, False),
+        ],
+    )
+    def test_is_requested(self, clean_status: str | None, requested: bool) -> None:
+        status = CleanZoneStatus(zone_id="6", clean_status=clean_status)
+        assert status.is_requested is requested
 
     def test_zone_id_coerced_to_str(self) -> None:
         status = CleanZoneStatus.from_dict({"zoneId": 6})  # type: ignore[typeddict-item]
@@ -453,6 +462,15 @@ class TestCleanRecord:
         assert record.clean_map_position.x == pytest.approx(100.0)
         assert record.dust_map is not None
         assert record.dust_map.width == 50
+
+    def test_zone_status_parsed_in_api_order(self) -> None:
+        data = dict(CLEAN_RECORD_FULL)
+        data["zoneStatus"] = [
+            {"cleanStatus": "CLEAN_NOT_REQUESTED", "zoneId": "1"},
+            {"cleanStatus": "CLEAN_COMPLETE", "zoneId": "4"},
+            {"cleanStatus": "CANT_CLEAN", "zoneId": "6"},
+        ]
+        record = CleanRecord.from_dict(data)
         assert record.zone_status == [
             CleanZoneStatus(zone_id="1", clean_status="CLEAN_NOT_REQUESTED"),
             CleanZoneStatus(zone_id="4", clean_status="CLEAN_COMPLETE"),
@@ -501,6 +519,35 @@ class TestCleanRecord:
             "unorderedZones": [],
         }
         record = CleanRecord.from_dict(data)
+        assert record.is_zone_clean is False
+
+    def test_zone_clean_without_programme_is_read_from_zone_status(self) -> None:
+        """Vis Nav zone cleans can arrive with zoneStatus and no programme."""
+        record = CleanRecord.from_dict(
+            {
+                "cleanId": "c1",
+                "zoneStatus": [
+                    {"cleanStatus": "CLEAN_NOT_REQUESTED", "zoneId": "1"},
+                    {"cleanStatus": "CLEAN_COMPLETE", "zoneId": "4"},
+                    {"cleanStatus": "CANT_CLEAN", "zoneId": "6"},
+                ],
+            }
+        )
+        assert record.is_zone_clean is True
+        assert record.clean_type == "zoneConfigured"
+
+    def test_whole_home_run_sends_empty_zone_status(self) -> None:
+        record = CleanRecord.from_dict({"cleanId": "c1", "zoneStatus": []})
+        assert record.is_zone_clean is False
+        assert record.clean_type == "global"
+
+    def test_zone_status_with_nothing_requested_is_not_a_zone_clean(self) -> None:
+        record = CleanRecord.from_dict(
+            {
+                "cleanId": "c1",
+                "zoneStatus": [{"cleanStatus": "CLEAN_NOT_REQUESTED", "zoneId": "1"}],
+            }
+        )
         assert record.is_zone_clean is False
 
     def test_is_zone_clean_no_programme(self) -> None:

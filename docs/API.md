@@ -1058,7 +1058,10 @@ Vis Nav `{x, y}` coordinate object.
 #### `CleanZoneStatus`
 A v1 clean record's per-zone outcome from `zoneStatus`: `zone_id` and the raw
 `clean_status`, such as `CLEAN_COMPLETE`, `CANT_CLEAN` or `CLEAN_NOT_REQUESTED`.
-`CleanRecord.zone_status` lists them in API order and is empty for v2 records.
+`CleanRecord.zone_status` lists them in API order and is empty for v2 records
+and for whole-home v1 runs. `is_requested` is True for any status except
+`CLEAN_NOT_REQUESTED`, and `CleanRecord.is_zone_clean` is True when any zone was
+requested, so zone cleans without a `cleaningProgramme` report `zoneConfigured`.
 
 #### `CleaningStrategy` (Enum)
 Per-zone cleaning intensity used with `set_zone_behaviour()`:

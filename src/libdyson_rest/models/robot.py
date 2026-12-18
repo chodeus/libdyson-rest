@@ -406,6 +406,11 @@ class CleanZoneStatus:
             clean_status=raw.get("cleanStatus"),
         )
 
+    @property
+    def is_requested(self) -> bool:
+        """Return True if the run was asked to clean this zone."""
+        return self.clean_status not in (None, "CLEAN_NOT_REQUESTED")
+
 
 @dataclass
 class CleaningProgramme:
@@ -649,13 +654,17 @@ class CleanRecord:
     def is_zone_clean(self) -> bool:
         """Return True if this was a zone-targeted clean.
 
-        Checks the v1 ``cleaning_programme`` and the v2 ``zones`` list.
+        Checks the v1 ``cleaning_programme`` and ``zone_status``, and the v2
+        ``zones`` list. Whole-home v1 runs send an empty ``zoneStatus``.
         """
         # v1: cleaning programme with one or more zones
         if (
             self.cleaning_programme is not None
             and self.cleaning_programme.is_zone_clean
         ):
+            return True
+        # v1: zone cleans without a programme still list the requested zones
+        if any(z.is_requested for z in self.zone_status):
             return True
         # v2: zones list is populated and the run is not a spot clean
         return bool(self.zones and self.is_spot_clean is False)
@@ -664,8 +673,8 @@ class CleanRecord:
     def clean_type(self) -> str:
         """Clean type string matching the Dyson API vocabulary.
 
-        Returns ``"zoneConfigured"`` when a cleaning programme with one or
-        more zones exists, ``"global"`` for a standard whole-home run.
+        Returns ``"zoneConfigured"`` when ``is_zone_clean`` is True,
+        ``"global"`` for a standard whole-home run.
         """
         if self.is_zone_clean:
             return "zoneConfigured"
