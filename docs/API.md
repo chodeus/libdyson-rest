@@ -1055,6 +1055,11 @@ preserves `zone`, `target_zone`, `persistent_map_id`, `reason`, `fault_code`,
 and `fault_type`. `fault_location` supports the legacy string form and the
 Vis Nav `{x, y}` coordinate object.
 
+#### `CleanZoneStatus`
+A v1 clean record's per-zone outcome from `zoneStatus`: `zone_id` and the raw
+`clean_status`, such as `CLEAN_COMPLETE`, `CANT_CLEAN` or `CLEAN_NOT_REQUESTED`.
+`CleanRecord.zone_status` lists them in API order and is empty for v2 records.
+
 #### `CleaningStrategy` (Enum)
 Per-zone cleaning intensity used with `set_zone_behaviour()`:
 

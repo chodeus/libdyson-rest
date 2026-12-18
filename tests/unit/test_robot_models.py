@@ -18,6 +18,7 @@ from libdyson_rest.models import (
     CleanTimelineEvent,
     CleanZone,
     CleanZoneSettings,
+    CleanZoneStatus,
     DustMapData,
     PersistentMap,
     PersistentMapMeta,
@@ -414,7 +415,28 @@ CLEAN_RECORD_FULL: dict = {
         "cleanMapPosition": {"x": 100.0, "y": 200.0},
     },
     "dustMap": {"width": 50, "height": 40, "resolution": 20, "dustData": []},
+    "zoneStatus": [
+        {"cleanStatus": "CLEAN_NOT_REQUESTED", "zoneId": "1"},
+        {"cleanStatus": "CLEAN_COMPLETE", "zoneId": "4"},
+        {"cleanStatus": "CANT_CLEAN", "zoneId": "6"},
+    ],
 }
+
+
+class TestCleanZoneStatus:
+    def test_from_dict_full(self) -> None:
+        status = CleanZoneStatus.from_dict({"cleanStatus": "CANT_CLEAN", "zoneId": "6"})
+        assert status.zone_id == "6"
+        assert status.clean_status == "CANT_CLEAN"
+
+    def test_from_dict_defaults(self) -> None:
+        status = CleanZoneStatus.from_dict({})
+        assert status.zone_id == ""
+        assert status.clean_status is None
+
+    def test_zone_id_coerced_to_str(self) -> None:
+        status = CleanZoneStatus.from_dict({"zoneId": 6})  # type: ignore[typeddict-item]
+        assert status.zone_id == "6"
 
 
 class TestCleanRecord:
@@ -431,6 +453,19 @@ class TestCleanRecord:
         assert record.clean_map_position.x == pytest.approx(100.0)
         assert record.dust_map is not None
         assert record.dust_map.width == 50
+        assert record.zone_status == [
+            CleanZoneStatus(zone_id="1", clean_status="CLEAN_NOT_REQUESTED"),
+            CleanZoneStatus(zone_id="4", clean_status="CLEAN_COMPLETE"),
+            CleanZoneStatus(zone_id="6", clean_status="CANT_CLEAN"),
+        ]
+
+    def test_zone_status_skips_non_dict_entries(self) -> None:
+        data = dict(CLEAN_RECORD_FULL)
+        data["zoneStatus"] = ["6", {"cleanStatus": "CANT_CLEAN", "zoneId": "6"}]
+        record = CleanRecord.from_dict(data)
+        assert record.zone_status == [
+            CleanZoneStatus(zone_id="6", clean_status="CANT_CLEAN")
+        ]
 
     def test_from_dict_minimal(self) -> None:
         record = CleanRecord.from_dict({})
@@ -442,6 +477,7 @@ class TestCleanRecord:
         assert record.persistent_map_id is None
         assert record.clean_map_position is None
         assert record.dust_map is None
+        assert record.zone_status == []
 
     def test_start_time_end_time(self) -> None:
         record = CleanRecord.from_dict(CLEAN_RECORD_FULL)
@@ -670,6 +706,7 @@ class TestCleanRecordV2:
         assert record.cleaning_programme is None
         assert record.clean_map_position is None
         assert record.dust_map is None
+        assert record.zone_status == []
 
     def test_v2_start_time_end_time_properties_return_none(self) -> None:
         """The v1 timeline-based properties return None for v2-only records."""

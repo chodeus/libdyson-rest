@@ -187,13 +187,21 @@ class CleanFaultDict(TypedDict):
     y: NotRequired[float]
 
 
+class CleanZoneStatusDict(TypedDict):
+    """One zone's outcome in a v1 clean record."""
+
+    zoneId: NotRequired[str]
+    cleanStatus: NotRequired[str]
+
+
 class CleanRecordDict(TypedDict):
     """One entry from GET /v2/{serial}/clean-maps.
 
     v1 fields (``cleanTimeline``, ``dustMap``, ``cleanedFootprint``,
-    ``cleaningProgramme``, ``persistentMap``) are kept as ``NotRequired`` for
-    backwards compatibility.  v2 fields (``startTime``, ``endTime``, etc.) are
-    also ``NotRequired`` because they are absent from v1 responses.
+    ``cleaningProgramme``, ``persistentMap``, ``zoneStatus``) are kept as
+    ``NotRequired`` for backwards compatibility.  v2 fields (``startTime``,
+    ``endTime``, etc.) are also ``NotRequired`` because they are absent from v1
+    responses.
     """
 
     # --- common ---
@@ -206,6 +214,7 @@ class CleanRecordDict(TypedDict):
     cleaningProgramme: NotRequired[CleaningProgrammeDict | None]
     persistentMap: NotRequired[PersistentMapRefDict | None]
     dustMap: NotRequired[DustMapDict | None]
+    zoneStatus: NotRequired[list[CleanZoneStatusDict]]
     # --- v2 only ---
     isSpotClean: NotRequired[bool]
     orientation: NotRequired[int]

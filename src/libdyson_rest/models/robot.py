@@ -32,6 +32,7 @@ from ..types import (
     CleanRecordDict,
     CleanZoneDict,
     CleanZoneSettingsDict,
+    CleanZoneStatusDict,
     PersistentMapDict,
     PersistentMapMetaDict,
     RecommendedCleanMapDict,
@@ -386,6 +387,27 @@ class CleanFault:
 
 
 @dataclass
+class CleanZoneStatus:
+    """One zone's outcome in a v1 clean record.
+
+    ``clean_status`` is the raw value, e.g. ``CLEAN_COMPLETE``, ``CANT_CLEAN``
+    or ``CLEAN_NOT_REQUESTED``.
+    """
+
+    zone_id: str
+    clean_status: str | None
+
+    @classmethod
+    def from_dict(cls, data: CleanZoneStatusDict) -> CleanZoneStatus:
+        """Create a CleanZoneStatus from a raw dict."""
+        raw: dict[str, Any] = dict(data)
+        return cls(
+            zone_id=str(raw.get("zoneId", "")),
+            clean_status=raw.get("cleanStatus"),
+        )
+
+
+@dataclass
 class CleaningProgramme:
     """Zone-clean programme embedded in a clean record."""
 
@@ -421,7 +443,8 @@ class CleanRecord:
     different field set from the v1 schema — see field-level notes below.
 
     v1-only fields (``timeline``, ``cleaned_footprint``, ``cleaning_programme``,
-    ``clean_map_position``, ``dust_map``) are ``None`` / empty for v2 responses.
+    ``clean_map_position``, ``dust_map``, ``zone_status``) are ``None`` / empty
+    for v2 responses.
     v2-only fields (``start_time_epoch``, ``end_time_epoch``, ``download_url``,
     ``zones``, ``faults``, etc.) are ``None`` / empty for v1 responses.
     """
@@ -439,6 +462,8 @@ class CleanRecord:
     clean_map_position: CleanMapPosition | None
     """World-coordinate origin of the dust-map crop within the floor plan."""
     dust_map: DustMapData | None
+    zone_status: list[CleanZoneStatus] = field(default_factory=list)
+    """Each zone's outcome for this run, in API order (v1 only)."""
 
     # --- v2 fields (None / empty for v1 responses) ---
     start_time_epoch: int | None = None
@@ -536,6 +561,12 @@ class CleanRecord:
 
         seq = raw.get("sequenceNumber")
 
+        zone_status = [
+            CleanZoneStatus.from_dict(cast(CleanZoneStatusDict, z))
+            for z in (raw.get("zoneStatus") or [])
+            if isinstance(z, dict)
+        ]
+
         # --- v2 fields ---
         zones = [
             CleanZone.from_dict(cast(CleanZoneDict, z))
@@ -567,6 +598,7 @@ class CleanRecord:
             cleaning_programme=programme,
             clean_map_position=position,
             dust_map=dust_map,
+            zone_status=zone_status,
             start_time_epoch=(
                 int(start_time_raw) if start_time_raw is not None else None
             ),
