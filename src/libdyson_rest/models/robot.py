@@ -388,11 +388,7 @@ class CleanFault:
 
 @dataclass
 class CleanZoneStatus:
-    """One zone's outcome in a v1 clean record.
-
-    ``clean_status`` is the raw value, e.g. ``CLEAN_COMPLETE``, ``CANT_CLEAN``
-    or ``CLEAN_NOT_REQUESTED``.
-    """
+    """One zone's outcome in a v1 clean record; ``clean_status`` is the raw value."""
 
     zone_id: str
     clean_status: str | None
@@ -448,8 +444,7 @@ class CleanRecord:
     different field set from the v1 schema — see field-level notes below.
 
     v1-only fields (``timeline``, ``cleaned_footprint``, ``cleaning_programme``,
-    ``clean_map_position``, ``dust_map``, ``zone_status``) are ``None`` / empty
-    for v2 responses.
+    ``clean_map_position``, ``dust_map``) are ``None`` / empty for v2 responses.
     v2-only fields (``start_time_epoch``, ``end_time_epoch``, ``download_url``,
     ``zones``, ``faults``, etc.) are ``None`` / empty for v1 responses.
     """
@@ -652,11 +647,7 @@ class CleanRecord:
 
     @property
     def is_zone_clean(self) -> bool:
-        """Return True if this was a zone-targeted clean.
-
-        Checks the v1 ``cleaning_programme`` and ``zone_status``, and the v2
-        ``zones`` list. Whole-home v1 runs send an empty ``zoneStatus``.
-        """
+        """Return True if the programme, zone status or v2 zones target zones."""
         # v1: cleaning programme with one or more zones
         if (
             self.cleaning_programme is not None
@@ -671,11 +662,7 @@ class CleanRecord:
 
     @property
     def clean_type(self) -> str:
-        """Clean type string matching the Dyson API vocabulary.
-
-        Returns ``"zoneConfigured"`` when ``is_zone_clean`` is True,
-        ``"global"`` for a standard whole-home run.
-        """
+        """Return ``zoneConfigured`` if ``is_zone_clean``, else ``global``."""
         if self.is_zone_clean:
             return "zoneConfigured"
         return "global"

@@ -198,10 +198,9 @@ class CleanRecordDict(TypedDict):
     """One entry from GET /v2/{serial}/clean-maps.
 
     v1 fields (``cleanTimeline``, ``dustMap``, ``cleanedFootprint``,
-    ``cleaningProgramme``, ``persistentMap``, ``zoneStatus``) are kept as
-    ``NotRequired`` for backwards compatibility.  v2 fields (``startTime``,
-    ``endTime``, etc.) are also ``NotRequired`` because they are absent from v1
-    responses.
+    ``cleaningProgramme``, ``persistentMap``) are kept as ``NotRequired`` for
+    backwards compatibility.  v2 fields (``startTime``, ``endTime``, etc.) are
+    also ``NotRequired`` because they are absent from v1 responses.
     """
 
     # --- common ---
